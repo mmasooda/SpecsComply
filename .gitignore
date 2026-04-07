@@ -32,3 +32,5 @@ __pycache__/
 
 # Docker
 *.log
+__pycache__/
+*.pyc
