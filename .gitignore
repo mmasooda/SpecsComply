@@ -1,4 +1,34 @@
+# Secrets
 .env
+*.key
+*.pem
+
+# Binary data (too large for git)
+datasheets/
+deploy/minio_export/
+deploy/pg_data_dump.sql
+deploy/pg_data_only.sql
+*.sql
+*.pdf
+*.zip
+
+# Python
 __pycache__/
 *.pyc
+*.pyo
+*.egg-info/
+.eggs/
+
+# macOS
 .DS_Store
+.AppleDouble
+.LSOverride
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Docker
+*.log

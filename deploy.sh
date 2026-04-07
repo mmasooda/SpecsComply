@@ -17,8 +17,8 @@ PROJECT_DIR="/Users/mmasooda/compliance"
 LOG_FILE="$PROJECT_DIR/detailedlog.txt"
 
 # ── Production server config (edit these) ──
-PROD_HOST="${PROD_HOST:-}"           # e.g. user@your-vps-ip
-PROD_DIR="${PROD_DIR:-/opt/compliance}"   # path on production server
+PROD_HOST="${PROD_HOST:-root@74.208.78.63}"           # e.g. user@your-vps-ip
+PROD_DIR="${PROD_DIR:-/root/compliance}"   # path on production server
 PROD_SSH_KEY="${PROD_SSH_KEY:-}"          # optional: path to SSH key
 
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; BLUE='\033[0;34m'; NC='\033[0m'
