@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simplex Compliance Engine</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f0f2f5;color:#333;min-height:100vh}
+header{background:#1a365d;color:#fff;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:56px;box-shadow:0 2px 4px rgba(0,0,0,.2)}
+header h1{font-size:18px;font-weight:600;letter-spacing:.3px}
+.header-right{display:flex;align-items:center;gap:16px;font-size:13px}
+.header-right .user-info{opacity:.85}
+.header-right .role-badge{background:rgba(255,255,255,.15);padding:2px 8px;border-radius:10px;font-size:11px;text-transform:uppercase}
+.btn{padding:8px 18px;border:none;border-radius:5px;cursor:pointer;font-size:14px;font-weight:500;transition:background .2s}
+.btn-primary{background:#2b6cb0;color:#fff}.btn-primary:hover{background:#2c5282}
+.btn-success{background:#38a169;color:#fff}.btn-success:hover{background:#2f855a}
+.btn-danger{background:#e53e3e;color:#fff}.btn-danger:hover{background:#c53030}
+.btn-outline{background:transparent;border:1px solid #cbd5e0;color:#4a5568}.btn-outline:hover{background:#edf2f7}
+.btn-sm{padding:5px 12px;font-size:12px}
+.btn-logout{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);padding:5px 14px;font-size:12px;border-radius:4px;cursor:pointer}
+.container{max-width:1100px;margin:0 auto;padding:24px}
+.card{background:#fff;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.1);padding:28px;margin-bottom:20px}
+.card h2{font-size:20px;margin-bottom:16px;color:#1a365d}
+.card h3{font-size:16px;margin-bottom:12px;color:#2d3748}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:13px;font-weight:500;margin-bottom:4px;color:#4a5568}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:9px 12px;border:1px solid #cbd5e0;border-radius:5px;font-size:14px;outline:none;transition:border .2s}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:#2b6cb0;box-shadow:0 0 0 2px rgba(43,108,176,.15)}
+.form-group textarea{resize:vertical;min-height:60px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.msg{padding:10px 14px;border-radius:5px;margin-bottom:14px;font-size:13px}
+.msg-success{background:#f0fff4;color:#276749;border:1px solid #c6f6d5}
+.msg-error{background:#fff5f5;color:#9b2c2c;border:1px solid #fed7d7}
+.msg-warning{background:#fffff0;color:#744210;border:1px solid #fefcbf}
+.tabs{display:flex;gap:0;margin-bottom:20px;border-bottom:2px solid #e2e8f0}
+.tab{padding:10px 20px;cursor:pointer;font-size:14px;font-weight:500;color:#718096;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .2s}
+.tab:hover{color:#2d3748}.tab.active{color:#2b6cb0;border-bottom-color:#2b6cb0}
+.landing{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:calc(100vh - 56px);gap:24px}
+.landing h2{font-size:28px;color:#1a365d}
+.landing p{color:#718096;font-size:16px;max-width:500px;text-align:center}
+.landing .actions{display:flex;gap:16px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:10px 12px;background:#f7fafc;border-bottom:2px solid #e2e8f0;color:#4a5568;font-weight:600;font-size:12px;text-transform:uppercase}
+td{padding:10px 12px;border-bottom:1px solid #edf2f7}
+tr:hover{background:#f7fafc}
+.status-badge{display:inline-block;padding:2px 10px;border-radius:10px;font-size:11px;font-weight:600;text-transform:uppercase}
+.status-pending{background:#fefcbf;color:#744210}
+.status-approved,.status-active{background:#c6f6d5;color:#276749}
+.status-rejected{background:#fed7d7;color:#9b2c2c}
+.status-completed{background:#bee3f8;color:#2a4365}
+.verdict-badge{display:inline-block;padding:3px 10px;border-radius:4px;font-size:11px;font-weight:700;text-transform:uppercase}
+.verdict-comply{background:#c6f6d5;color:#22543d}
+.verdict-partial_comply,.verdict-partial_conditional{background:#bee3f8;color:#2a4365}
+.verdict-by_others,.verdict-by_others_out_of_scope{background:#e2e8f0;color:#4a5568}
+.verdict-not_in_offer,.verdict-insufficient,.verdict-insufficient_evidence{background:#fefcbf;color:#744210}
+.verdict-not_comply{background:#fed7d7;color:#9b2c2c}
+.verdict-noted{background:#e9d8fd;color:#553c9a}
+.project-link{color:#2b6cb0;cursor:pointer;text-decoration:none;font-weight:500}
+.project-link:hover{text-decoration:underline}
+.summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:20px}
+.summary-card{padding:14px;border-radius:6px;text-align:center}
+.summary-card .num{font-size:28px;font-weight:700}
+.summary-card .lbl{font-size:11px;text-transform:uppercase;margin-top:2px;opacity:.8}
+.verdict-item{border:1px solid #e2e8f0;border-radius:6px;padding:14px;margin-bottom:10px}
+.verdict-item .para-text{font-size:13px;color:#4a5568;margin:6px 0}
+.verdict-item .atom-text{font-size:12px;color:#718096;margin:4px 0;font-style:italic}
+.verdict-item .stmt{font-size:13px;margin-top:6px}
+.verdict-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.feedback-form{margin-top:10px;padding:10px;background:#f7fafc;border-radius:5px;display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.feedback-form select,.feedback-form input{padding:6px 10px;border:1px solid #cbd5e0;border-radius:4px;font-size:13px}
+.feedback-form input{flex:1;min-width:160px}
+.file-upload{border:2px dashed #cbd5e0;border-radius:6px;padding:20px;text-align:center;margin-bottom:14px;cursor:pointer}
+.file-upload:hover{border-color:#2b6cb0}
+.file-upload input[type=file]{display:none}
+.file-upload .label{color:#718096}
+.filter-bar{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.project-header{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.ph-item{font-size:13px;color:#4a5568}
+.ph-item strong{color:#2d3748}
+.back-link{color:#2b6cb0;cursor:pointer;font-size:13px;margin-bottom:12px;display:inline-block}
+.back-link:hover{text-decoration:underline}
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:6px}
+.spinner-dark{border-color:#cbd5e0;border-top-color:#2b6cb0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hidden{display:none!important}
+@media(max-width:640px){.form-row,.project-header{grid-template-columns:1fr}.summary-grid{grid-template-columns:repeat(2,1fr)}.feedback-form{flex-direction:column}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Simplex Compliance Engine</h1>
+  <div class="header-right" id="headerRight"></div>
+</header>
+<div class="container" id="app"></div>
+
+<script>
+(function(){
+var $=function(id){return document.getElementById(id);};
+var app=$('app');
+var headerRight=$('headerRight');
+var token=localStorage.getItem('sc_token');
+var currentUser=null;
+var currentProjectId=null;
+var allVerdicts=[];
+var VERDICT_OPTS=[['COMPLY','Comply'],['PARTIAL_COMPLY','Partial Comply'],['PARTIAL_CONDITIONAL','Partial Conditional'],['NOT_COMPLY','Not Comply'],['BY_OTHERS','By Others'],['BY_OTHERS_OUT_OF_SCOPE','By Others / Out of Scope'],['NOT_IN_OFFER','Not In Offer'],['NOTED','Noted']];
+function vopts(){var s='';for(var i=0;i<VERDICT_OPTS.length;i++)s+='<option value="'+VERDICT_OPTS[i][0]+'">'+VERDICT_OPTS[i][1]+'</option>';return s;}
+function fg(id,lbl,type,extra){return '<div class="form-group"><label>'+lbl+'</label><input id="'+id+'" type="'+(type||'text')+'"'+(extra||'')+'></div>';}
+function ph(lbl,val){return '<div class="ph-item"><strong>'+lbl+':</strong> '+val+'</div>';}
+function tbl(hdrs,rows){return '<table><thead><tr>'+hdrs.map(function(h){return '<th>'+h+'</th>';}).join('')+'</tr></thead><tbody>'+rows+'</tbody></table>';}
+function sc(bg,num,clr,lbl){return '<div class="summary-card" style="background:'+bg+'"><div class="num" style="color:'+clr+'">'+(num||0)+'</div><div class="lbl" style="color:'+clr+'">'+lbl+'</div></div>';}
+
+/* API */
+async function api(path,opts){
+  opts=opts||{};
+  var headers=opts.headers||{};
+  if(token&&!headers['Authorization'])headers['Authorization']='Bearer '+token;
+  if(opts.body&&!(opts.body instanceof FormData)&&!(opts.body instanceof URLSearchParams)&&typeof opts.body==='object'){
+    headers['Content-Type']='application/json';
+    opts.body=JSON.stringify(opts.body);
+  }
+  var res=await fetch(path,{method:opts.method||'GET',headers:headers,body:opts.body});
+  if(res.status===401){logout();throw new Error('Session expired');}
+  var data;
+  try{data=await res.json();}catch(e){data={};}
+  if(!res.ok){
+    throw new Error(data.detail||data.message||'Request failed');
+  }
+  return data;
+}
+
+function logout(){
+  token=null;currentUser=null;
+  localStorage.removeItem('sc_token');
+  renderLanding();
+}
+
+function slugify(s){return s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'');}
+function fmtDate(d){if(!d)return'-';try{return new Date(d).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'});}catch(e){return String(d);}}
+function verdictClass(v){return 'verdict-'+(v||'').toLowerCase().replace(/\s+/g,'_');}
+function statusClass(s){return 'status-'+(s||'').toLowerCase();}
+function truncate(s,n){if(!s)return'';return s.length<=n?s:s.substring(0,n)+'...';}
+
+function esc(s){
+  if(s===null||s===undefined)return'';
+  var d=document.createElement('div');
+  d.textContent=String(s);
+  return d.innerHTML;
+}
+
+function setHeader(user){
+  if(!user){headerRight.innerHTML='';return;}
+  headerRight.innerHTML=
+    '<span class="user-info">'+esc(user.full_name||user.email)+'</span>'+
+    '<span class="role-badge">'+esc(user.role)+'</span>'+
+    '<span class="user-info">'+esc(user.org_name||'')+'</span>'+
+    '<button class="btn-logout" id="logoutBtn">Logout</button>';
+  $('logoutBtn').onclick=function(){logout();};
+}
+
+/* --- Landing --- */
+function renderLanding(){
+  setHeader(null);
+  app.innerHTML=
+    '<div class="landing">'+
+      '<h2>Simplex Compliance Engine</h2>'+
+      '<p>Automated fire alarm spec compliance checking. Register your company and team to begin.</p>'+
+      '<div class="actions">'+
+        '<button class="btn btn-primary" id="landRegBtn">Register Company</button>'+
+        '<button class="btn btn-success" id="landLoginBtn">Login</button>'+
+      '</div>'+
+    '</div>';
+  $('landRegBtn').onclick=function(){renderRegisterCompany();};
+  $('landLoginBtn').onclick=function(){renderLogin();};
+}
+
+/* --- Register Company --- */
+function renderRegisterCompany(){
+  setHeader(null);
+  app.innerHTML=
+    '<div style="max-width:540px;margin:40px auto">'+
+      '<div class="card">'+
+        '<h2>Register Company</h2>'+
+        '<div id="rcMsg"></div>'+
+        fg('rcName','Company Name')+
+        fg('rcSlug','Slug (URL-friendly identifier)','text',' placeholder="auto-generated from name"')+
+        '<div class="form-row">'+fg('rcEmail','Contact Email','email')+fg('rcPhone','Phone')+'</div>'+
+        fg('rcAddr','Address')+fg('rcCountry','Country')+
+        '<button class="btn btn-primary" id="rcBtn">Register Company</button>'+
+        '<p style="margin-top:14px;font-size:13px;color:#718096">'+
+          'Already have a company? <a href="#" id="rcToUser" style="color:#2b6cb0">Register as User</a> | '+
+          '<a href="#" id="rcToLogin" style="color:#2b6cb0">Login</a>'+
+        '</p>'+
+      '</div>'+
+    '</div>';
+  $('rcName').oninput=function(){$('rcSlug').value=slugify(this.value);};
+  $('rcToUser').onclick=function(e){e.preventDefault();renderRegisterUser();};
+  $('rcToLogin').onclick=function(e){e.preventDefault();renderLogin();};
+  $('rcBtn').onclick=async function(){
+    var btn=this;btn.disabled=true;btn.textContent='Registering...';
+    try{
+      await api('/api/companies/register',{method:'POST',body:{
+        name:$('rcName').value,slug:$('rcSlug').value,contact_email:$('rcEmail').value,
+        contact_phone:$('rcPhone').value,address:$('rcAddr').value,country:$('rcCountry').value
+      }});
+      $('rcMsg').innerHTML='<div class="msg msg-success">Company registered! Now register as a user.</div>';
+      setTimeout(function(){renderRegisterUser();},1500);
+    }catch(e){$('rcMsg').innerHTML='<div class="msg msg-error">'+esc(e.message)+'</div>';}
+    btn.disabled=false;btn.textContent='Register Company';
+  };
+}
+
+/* --- Register User --- */
+async function renderRegisterUser(){
+  setHeader(null);
+  var companies=[];
+  try{companies=await api('/api/companies');}catch(e){}
+  var opts='<option value="">-- Select Company --</option>';
+  for(var i=0;i<companies.length;i++){
+    opts+='<option value="'+esc(companies[i].organisation_id)+'">'+esc(companies[i].name)+'</option>';
+  }
+  app.innerHTML=
+    '<div style="max-width:540px;margin:40px auto">'+
+      '<div class="card">'+
+        '<h2>Register User</h2>'+
+        '<div id="ruMsg"></div>'+
+        '<div class="form-group"><label>Company</label><select id="ruOrg">'+opts+'</select></div>'+
+        fg('ruName','Full Name')+fg('ruEmail','Email','email')+fg('ruPass','Password','password')+
+        '<button class="btn btn-primary" id="ruBtn">Register</button>'+
+        '<p style="margin-top:14px;font-size:13px;color:#718096">'+
+          '<a href="#" id="ruToComp" style="color:#2b6cb0">Register Company</a> | '+
+          '<a href="#" id="ruToLogin" style="color:#2b6cb0">Login</a>'+
+        '</p>'+
+      '</div>'+
+    '</div>';
+  $('ruToComp').onclick=function(e){e.preventDefault();renderRegisterCompany();};
+  $('ruToLogin').onclick=function(e){e.preventDefault();renderLogin();};
+  $('ruBtn').onclick=async function(){
+    var btn=this;btn.disabled=true;btn.textContent='Registering...';
+    try{
+      await api('/api/auth/register',{method:'POST',body:{
+        organisation_id:$('ruOrg').value,full_name:$('ruName').value,
+        email:$('ruEmail').value,password:$('ruPass').value
+      }});
+      $('ruMsg').innerHTML='<div class="msg msg-success">Registration submitted! You will receive an email once approved by admin.</div>';
+    }catch(e){$('ruMsg').innerHTML='<div class="msg msg-error">'+esc(e.message)+'</div>';}
+    btn.disabled=false;btn.textContent='Register';
+  };
+}
+
+/* --- Login --- */
+function renderLogin(){
+  setHeader(null);
+  app.innerHTML=
+    '<div style="max-width:420px;margin:60px auto">'+
+      '<div class="card">'+
+        '<h2>Login</h2>'+
+        '<div id="liMsg"></div>'+
+        fg('liEmail','Email','email')+fg('liPass','Password','password')+
+        '<button class="btn btn-primary" style="width:100%" id="liBtn">Login</button>'+
+        '<p style="margin-top:14px;font-size:13px;color:#718096;text-align:center">'+
+          '<a href="#" id="liToComp" style="color:#2b6cb0">Register Company</a> | '+
+          '<a href="#" id="liToUser" style="color:#2b6cb0">Register User</a>'+
+        '</p>'+
+      '</div>'+
+    '</div>';
+  $('liToComp').onclick=function(e){e.preventDefault();renderRegisterCompany();};
+  $('liToUser').onclick=function(e){e.preventDefault();renderRegisterUser();};
+  $('liPass').onkeydown=function(e){if(e.key==='Enter')doLogin();};
+  $('liBtn').onclick=doLogin;
+
+  async function doLogin(){
+    var btn=$('liBtn');btn.disabled=true;btn.textContent='Logging in...';
+    try{
+      var form=new URLSearchParams();
+      form.append('username',$('liEmail').value);
+      form.append('password',$('liPass').value);
+      var data=await api('/api/auth/login',{method:'POST',body:form,headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+      token=data.access_token;
+      localStorage.setItem('sc_token',token);
+      await loadDashboard();
+    }catch(e){
+      var isPending=e.message.toLowerCase().indexOf('pending')!==-1;
+      $('liMsg').innerHTML='<div class="msg '+(isPending?'msg-warning':'msg-error')+'">'+esc(e.message)+'</div>';
+    }
+    btn.disabled=false;btn.textContent='Login';
+  }
+}
+
+/* --- Dashboard --- */
+async function loadDashboard(){
+  try{
+    currentUser=await api('/api/auth/me');
+    setHeader(currentUser);
+    var isAdmin=(currentUser.role==='super_admin'||currentUser.role==='admin');
+    if(isAdmin)renderAdminDashboard();
+    else renderUserDashboard();
+  }catch(e){console.error("loadDashboard:",e);app.innerHTML="<div style='padding:40px'><h2>Dashboard Error</h2><p>"+e.message+"</p><button onclick='logout()'>Retry Login</button></div>";}
+}
+
+/* --- Admin Dashboard --- */
+async function renderAdminDashboard(){
+  app.innerHTML=
+    '<div class="tabs" id="dashTabs">'+
+      '<div class="tab active" data-tab="pending">Pending Approvals</div>'+
+      '<div class="tab" data-tab="users">All Users</div>'+
+      '<div class="tab" data-tab="companies">All Companies</div>'+
+      '<div class="tab" data-tab="projects">Projects</div>'+
+      '<div class="tab" data-tab="newproject">New Project</div>'+
+    '</div>'+
+    '<div id="tabContent"></div>';
+  wireTabClicks();
+  await switchTab('pending');
+}
+
+/* --- User Dashboard --- */
+async function renderUserDashboard(){
+  app.innerHTML=
+    '<div class="tabs" id="dashTabs">'+
+      '<div class="tab active" data-tab="projects">My Projects</div>'+
+      '<div class="tab" data-tab="newproject">New Project</div>'+
+      '<div class="tab" data-tab="invite">Invite User</div>'+
+    '</div>'+
+    '<div id="tabContent"></div>';
+  wireTabClicks();
+  await switchTab('projects');
+}
+
+function wireTabClicks(){
+  var tabs=document.querySelectorAll('#dashTabs .tab');
+  for(var i=0;i<tabs.length;i++){
+    tabs[i].onclick=function(){switchTab(this.getAttribute('data-tab'));};
+  }
+}
+
+async function switchTab(tab){
+  var tabs=document.querySelectorAll('#dashTabs .tab');
+  for(var i=0;i<tabs.length;i++){
+    tabs[i].classList.toggle('active',tabs[i].getAttribute('data-tab')===tab);
+  }
+  var tc=$('tabContent');
+  tc.innerHTML='<p style="color:#718096">Loading...</p>';
+  try{
+    if(tab==='pending') await renderPendingTab(tc);
+    else if(tab==='users') await renderUsersTab(tc);
+    else if(tab==='companies') await renderCompaniesTab(tc);
+    else if(tab==='projects') await renderProjectsTab(tc);
+    else if(tab==='newproject') renderNewProjectTab(tc);
+    else if(tab==='invite') renderInviteTab(tc);
+  }catch(e){tc.innerHTML='<div class="msg msg-error">'+esc(e.message)+'</div>';}
+}
+
+/* Pending */
+async function renderPendingTab(el){
+  var users=await api('/api/admin/pending-users');
+  if(!users.length){el.innerHTML='<div class="card"><p style="color:#718096">No pending approvals.</p></div>';return;}
+  var rows='';
+  for(var i=0;i<users.length;i++){
+    var u=users[i];
+    rows+='<tr>'+
+      '<td>'+esc(u.full_name)+'</td>'+
+      '<td>'+esc(u.email)+'</td>'+
+      '<td>'+esc(u.org_name)+'</td>'+
+      '<td>'+fmtDate(u.created_at)+'</td>'+
+      '<td><span class="status-badge status-pending">pending</span></td>'+
+      '<td>'+
+        '<button class="btn btn-success btn-sm approve-btn" data-uid="'+esc(u.user_id)+'" data-action="approve">Approve</button> '+
+        '<button class="btn btn-danger btn-sm approve-btn" data-uid="'+esc(u.user_id)+'" data-action="reject">Reject</button>'+
+      '</td></tr>';
+  }
+  el.innerHTML='<div class="card"><h3>Pending User Approvals ('+users.length+')</h3>'+
+    '<div id="pendingMsg"></div>'+
+    tbl(['Name','Email','Company','Date','Status','Actions'],rows)+'</div>';
+
+  el.querySelectorAll('.approve-btn').forEach(function(btn){
+    btn.onclick=async function(){
+      var uid=this.getAttribute('data-uid');
+      var action=this.getAttribute('data-action');
+      var reason='';
+      if(action==='reject'){
+        reason=prompt('Rejection reason (optional):','');
+        if(reason===null)return;
+      }
+      try{
+        await api('/api/admin/users/'+uid+'/approve',{method:'PUT',body:{action:action,reason:reason||''}});
+        switchTab('pending');
+      }catch(e){
+        var m=$('pendingMsg');if(m)m.innerHTML='<div class="msg msg-error">'+esc(e.message)+'</div>';
+      }
+    };
+  });
+}
+
+/* Users */
+async function renderUsersTab(el){
+  var users=await api('/api/admin/all-users');
+  var rows='';
+  for(var i=0;i<users.length;i++){
+    var u=users[i];
+    rows+='<tr>'+
+      '<td>'+esc(u.full_name)+'</td>'+
+      '<td>'+esc(u.email)+'</td>'+
+      '<td>'+esc(u.org_name)+'</td>'+
+      '<td><span class="status-badge" style="background:#edf2f7;color:#4a5568">'+esc(u.role)+'</span></td>'+
+      '<td><span class="status-badge '+statusClass(u.status)+'">'+esc(u.status)+'</span></td>'+
+      '<td>'+fmtDate(u.created_at)+'</td></tr>';
+  }
+  el.innerHTML='<div class="card"><h3>All Users ('+users.length+')</h3>'+
+    tbl(['Name','Email','Company','Role','Status','Joined'],rows)+'</div>';
+}
+
+/* Companies */
+async function renderCompaniesTab(el){
+  var orgs=await api('/api/admin/companies');
+  var rows='';
+  for(var i=0;i<orgs.length;i++){
+    var o=orgs[i];
+    rows+='<tr>'+
+      '<td>'+esc(o.name)+'</td>'+
+      '<td>'+esc(o.slug)+'</td>'+
+      '<td>'+esc(o.contact_email)+'</td>'+
+      '<td>'+esc(o.country||'-')+'</td>'+
+      '<td>'+(o.user_count||0)+'</td>'+
+      '<td>'+(o.project_count||0)+'</td>'+
+      '<td><span class="status-badge '+statusClass(o.status)+'">'+esc(o.status)+'</span></td></tr>';
+  }
+  el.innerHTML='<div class="card"><h3>All Companies ('+orgs.length+')</h3>'+
+    tbl(['Name','Slug','Email','Country','Users','Projects','Status'],rows)+'</div>';
+}
+
+/* Projects */
+async function renderProjectsTab(el){
+  var projects=await api('/api/projects');
+  if(!projects.length){el.innerHTML='<div class="card"><p style="color:#718096">No projects yet. Create one to begin.</p></div>';return;}
+  var rows='';
+  for(var i=0;i<projects.length;i++){
+    var p=projects[i];
+    rows+='<tr>'+
+      '<td><a class="project-link" data-pid="'+esc(p.project_id)+'">'+esc(p.name)+'</a></td>'+
+      '<td>'+esc(p.scope_of_work||'-')+'</td>'+
+      '<td>'+esc(p.locked_panel_family||'-')+'</td>'+
+      '<td>'+esc(p.locked_protocol||'-')+'</td>'+
+      '<td><span class="status-badge '+statusClass(p.status||'active')+'">'+esc(p.status||'active')+'</span></td>'+
+      '<td>'+fmtDate(p.created_at)+'</td></tr>';
+  }
+  el.innerHTML='<div class="card"><h3>Projects ('+projects.length+')</h3>'+
+    tbl(['Name','Scope','Panel','Protocol','Status','Created'],rows)+'</div>';
+
+  el.querySelectorAll('.project-link').forEach(function(a){
+    a.onclick=function(){openProject(this.getAttribute('data-pid'));};
+  });
+}
+
+/* New Project */
+function renderNewProjectTab(el){
+  el.innerHTML='<div class="card" style="max-width:540px">'+
+    '<h3>Create New Project</h3>'+
+    '<div id="npMsg"></div>'+
+    fg('npName','Project Name')+
+    '<div class="form-group"><label>Scope of Work</label>'+
+      '<select id="npScope">'+
+        '<option value="SCOPE_1">Scope 1 - Supply + Supervision + Programming + T&amp;C</option>'+
+        '<option value="SCOPE_2">Scope 2 - Full Installation Included</option>'+
+        '<option value="SCOPE_3">Scope 3 - 2nd + 3rd Fix Only</option>'+
+      '</select>'+
+    '</div>'+
+    '<div class="form-group"><label>Description</label><textarea id="npDesc"></textarea></div>'+
+    '<button class="btn btn-primary" id="npBtn">Create Project</button>'+
+  '</div>';
+  $('npBtn').onclick=async function(){
+    var btn=this;btn.disabled=true;btn.textContent='Creating...';
+    try{
+      var data=await api('/api/projects',{method:'POST',body:{
+        name:$('npName').value,scope_of_work:$('npScope').value,description:$('npDesc').value
+      }});
+      $('npMsg').innerHTML='<div class="msg msg-success">Project created!</div>';
+      setTimeout(function(){openProject(data.project_id);},800);
+    }catch(e){$('npMsg').innerHTML='<div class="msg msg-error">'+esc(e.message)+'</div>';}
+    btn.disabled=false;btn.textContent='Create Project';
+  };
+}
+
+/* Invite */
+function renderInviteTab(el){
+  el.innerHTML='<div class="card" style="max-width:540px">'+
+    '<h3>Invite User to Your Company</h3>'+
+    '<div id="invMsg"></div>'+
+    fg('invName','Full Name')+fg('invEmail','Email','email')+
+    '<div class="form-group"><label>Role</label>'+
+      '<select id="invRole"><option value="engineer">Engineer</option><option value="viewer">Viewer</option></select>'+
+    '</div>'+
+    '<button class="btn btn-primary" id="invBtn">Send Invite</button>'+
+  '</div>';
+  $('invBtn').onclick=async function(){
+    var btn=this;btn.disabled=true;btn.textContent='Inviting...';
+    try{
+      var data=await api('/api/users/invite',{method:'POST',body:{
+        email:$('invEmail').value,full_name:$('invName').value,role:$('invRole').value
+      }});
+      $('invMsg').innerHTML='<div class="msg msg-success">User invited! Temp password: <strong>'+esc(data.temp_password)+'</strong> -- share securely.</div>';
+    }catch(e){$('invMsg').innerHTML='<div class="msg msg-error">'+esc(e.message)+'</div>';}
+    btn.disabled=false;btn.textContent='Send Invite';
+  };
+}
+
+/* --- Project Detail --- */
+async function openProject(pid){
+  currentProjectId=pid;
+  app.innerHTML='<p style="color:#718096">Loading project...</p>';
+  try{
+    var p=await api('/api/projects/'+pid);
+
+    /* Build evaluation runs table */
+    var runsHtml='';
+    if(p.evaluation_runs&&p.evaluation_runs.length){
+      for(var i=0;i<p.evaluation_runs.length;i++){
+        var r=p.evaluation_runs[i];
+        runsHtml+='<tr>'+
+          '<td>'+fmtDate(r.created_at)+'</td>'+
+          '<td>'+esc(r.scope_of_work||'-')+'</td>'+
+          '<td><span class="status-badge '+statusClass(r.status)+'">'+esc(r.status)+'</span></td>'+
+          '<td>'+(r.total_atoms||0)+'</td>'+
+          '<td>'+(r.comply_count||0)+'</td>'+
+          '<td>'+(r.partial_count||0)+'</td>'+
+          '<td>'+(r.not_comply_count||0)+'</td>'+
+          '<td>'+(r.by_others_count||0)+'</td>'+
+          '<td><button class="btn btn-outline btn-sm view-run-btn" data-rid="'+esc(r.run_id)+'">View</button></td>'+
+        '</tr>';
+      }
+    }
+
+    app.innerHTML=
+      '<span class="back-link" id="backBtn">Back to Dashboard</span>'+
+
+      '<div class="card">'+
+        '<h2>'+esc(p.name)+'</h2>'+
+        '<div class="project-header">'+
+          ph('Scope',esc(p.scope_of_work||'-'))+ph('Panel',esc(p.locked_panel_family||'Not set'))+
+          ph('Protocol',esc(p.locked_protocol||'Not set'))+ph('Status','<span class="status-badge '+statusClass(p.status||'active')+'">'+esc(p.status||'active')+'</span>')+
+          ph('Documents',(p.document_count||0))+ph('Spec Atoms',(p.atom_count||0))+
+          ph('BOQ Items',(p.boq_item_count||0))+ph('Description',esc(p.description||'-'))+
+        '</div>'+
+      '</div>'+
+
+      '<div class="card">'+
+        '<h3>Upload Documents</h3>'+
+        '<div id="uploadMsg"></div>'+
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">'+
+          '<div>'+
+            '<div class="file-upload" id="specUploadArea">'+
+              '<input type="file" id="specFile" accept=".pdf">'+
+              '<div class="label">Click to upload Consultant Spec PDF</div>'+
+            '</div>'+
+            '<div id="specStatus"></div>'+
+          '</div>'+
+          '<div>'+
+            '<div class="file-upload" id="boqUploadArea">'+
+              '<input type="file" id="boqFile" accept=".pdf">'+
+              '<div class="label">Click to upload BOQ PDF</div>'+
+            '</div>'+
+            '<div id="boqStatus"></div>'+
+          '</div>'+
+        '</div>'+
+      '</div>'+
+
+      '<div class="card">'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">'+
+          '<h3>Compliance Evaluation</h3>'+
+          '<button class="btn btn-primary" id="evalBtn">Run Compliance Check</button>'+
+          '<button class="btn" id="dlExcelBtn" style="margin-left:8px;background:#059669;color:white;">Download Excel</button>'+
+          '<button class="btn" id="submittalBtn" style="margin-left:8px;background:#7c3aed;color:white;">Technical Submittal</button>'+
+        '</div>'+
+        '<div id="evalMsg"></div>'+
+        (runsHtml?
+          tbl(['Date','Scope','Status','Total','Comply','Partial','Not Comply','By Others',''],runsHtml):
+          '<p style="color:#718096">No evaluation runs yet.</p>')+
+      '</div>'+
+
+      '<div id="verdictsSection"></div>';
+
+    /* Wire events */
+    $('backBtn').onclick=function(){currentProjectId=null;loadDashboard();};
+    $('specUploadArea').onclick=function(){$('specFile').click();};
+    $('boqUploadArea').onclick=function(){$('boqFile').click();};
+    $('specFile').onchange=function(){uploadFile('spec');};
+    $('boqFile').onchange=function(){uploadFile('boq');};
+    $('evalBtn').onclick=function(){runEval(pid);};
+    $('dlExcelBtn').onclick=function(){
+      var a=document.createElement('a');a.href='/api/projects/'+pid+'/download-excel?token='+encodeURIComponent(token);a.download='compliance.xlsx';document.body.appendChild(a);a.click();document.body.removeChild(a);
+    };
+    $('submittalBtn').onclick=async function(){
+      this.disabled=true;this.textContent='Preparing...';
+      try{
+        var r=await api('/api/projects/'+pid+'/submittal',{method:'POST',body:{}});
+        var msg='<strong>Technical Submittal Ready!</strong><br><br>'+
+          'Battery: '+r.battery_calculation.required_ah+' Ah &rarr; '+esc(r.battery_calculation.recommended_battery)+'<br>'+
+          'Datasheets found: '+r.datasheets_found+'/'+r.total_unique_parts+'<br><br>'+
+          '<a href="/api/projects/'+pid+'/download-submittal?token='+encodeURIComponent(token)+'" '+
+          'download="technical_submittal.pdf" class="btn btn-sm" style="display:inline-block;margin:4px 4px 4px 0;text-decoration:none;background:#7c3aed;color:white;padding:6px 16px;border-radius:4px">Download Technical Submittal (PDF)</a> '+
+          '<a href="/api/projects/'+pid+'/download-battery-excel?token='+encodeURIComponent(token)+'" '+
+          'download="battery_calculation.xlsx" class="btn btn-success btn-sm" style="display:inline-block;margin:4px 4px 4px 0;text-decoration:none">Download Battery Calculation</a> '+
+          '<a href="/api/projects/'+pid+'/download-excel?token='+encodeURIComponent(token)+'" '+
+          'download="compliance_statement.xlsx" class="btn btn-primary btn-sm" style="display:inline-block;margin:4px 4px 4px 0;text-decoration:none">Download Compliance Excel</a>';
+        if(r.datasheets&&r.datasheets.length){
+          msg+='<br><br><strong>Datasheets ('+r.datasheets_found+' found):</strong><ul style="margin:6px 0 0 16px;font-size:13px">';
+          for(var di=0;di<r.datasheets.length;di++){
+            var ds=r.datasheets[di];
+            msg+='<li>'+esc(ds.part_number)+' — ';
+            if(ds.minio_key){
+              msg+='<span style="color:#166534">&#10003; '+esc(ds.title)+'</span>';
+            }else if(ds.shared){
+              msg+='<span style="color:#1e40af">&#10003; '+esc(ds.title)+' (included with another part)</span>';
+            }else{
+              msg+='<span style="color:#9b2c2c">&#10007; Not found</span>';
+            }
+            msg+='</li>';
+          }
+          msg+='</ul>';
+        }
+        $('evalMsg').innerHTML='<div class="msg msg-success">'+msg+'</div>';
+      }catch(e){$('evalMsg').innerHTML='<div class="msg msg-error">'+esc(e.message)+'</div>';}
+      this.disabled=false;this.textContent='Technical Submittal';
+    };
+
+    document.querySelectorAll('.view-run-btn').forEach(function(btn){
+      btn.onclick=function(){loadVerdicts(pid,this.getAttribute('data-rid'));};
+    });
+
+    /* Auto-load latest verdicts */
+    if(p.evaluation_runs&&p.evaluation_runs.length){
+      loadVerdicts(pid,p.evaluation_runs[0].run_id);
+    }
+  }catch(e){
+    app.innerHTML='<div class="msg msg-error">'+esc(e.message)+'</div>';
+  }
+}
+
+/* Upload */
+async function uploadFile(type){
+  var fileInput=$(type+'File');
+  var file=fileInput.files[0];
+  if(!file)return;
+  var statusEl=$(type+'Status');
+  statusEl.innerHTML='<span style="color:#718096"><span class="spinner spinner-dark"></span> Uploading...</span>';
+  var fd=new FormData();fd.append('file',file);
+  try{
+    var data=await api('/api/projects/'+currentProjectId+'/'+type,{method:'POST',body:fd});
+    var info='Upload complete.';
+    if(data.paragraphs)info+=' '+data.paragraphs+' paragraphs,';
+    if(data.atoms||data.atom_count)info+=' '+(data.atoms||data.atom_count)+' atoms.';
+    if(data.line_items||data.item_count)info+=' '+(data.line_items||data.item_count)+' items.';
+    if(data.unique_parts)info+=' '+data.unique_parts+' parts.';
+    if(data.inferred_protocol)info+=' Protocol: '+data.inferred_protocol;
+    statusEl.innerHTML='<div class="msg msg-success">'+esc(info)+'</div>';
+  }catch(e){statusEl.innerHTML='<div class="msg msg-error">'+esc(e.message)+'</div>';}
+  fileInput.value='';
+}
+
+/* Eval */
+async function runEval(pid){
+  var btn=$('evalBtn');
+  btn.disabled=true;
+  btn.innerHTML='<span class="spinner"></span> Evaluating...';
+  var em=$('evalMsg');em.innerHTML='';
+  try{
+    await api('/api/projects/'+pid+'/evaluate',{method:'POST'});
+    em.innerHTML='<div class="msg msg-success">Evaluation complete!</div>';
+    openProject(pid);
+  }catch(e){em.innerHTML='<div class="msg msg-error">'+esc(e.message)+'</div>';}
+  btn.disabled=false;btn.textContent='Run Compliance Check';
+}
+
+/* --- Verdicts --- */
+async function loadVerdicts(pid,runId){
+  var sec=$('verdictsSection');
+  if(!sec)return;
+  sec.innerHTML='<div class="card"><p style="color:#718096"><span class="spinner spinner-dark"></span> Loading verdicts...</p></div>';
+  try{
+    var data=await api('/api/projects/'+pid+'/verdicts?run_id='+runId);
+    allVerdicts=data.verdicts||[];
+    var s=data.summary;
+    var summaryHtml='';
+    if(s){
+      summaryHtml='<div class="summary-grid">'+sc('#f0fff4',s.comply_count,'#276749','Comply')+sc('#ebf8ff',s.partial_count,'#2a4365','Partial')+sc('#fff5f5',s.not_comply_count,'#9b2c2c','Not Comply')+sc('#f7fafc',s.by_others_count,'#4a5568','By Others')+sc('#fffff0',s.insufficient_count,'#744210','Insufficient')+sc('#faf5ff',s.total_atoms,'#553c9a','Total')+'</div>';
+    }
+    sec.innerHTML='<div class="card">'+
+      '<h3>Verdicts</h3>'+
+      summaryHtml+
+      '<div class="filter-bar">'+
+        '<label style="font-size:13px;font-weight:500;color:#4a5568">Filter:</label>'+
+        '<select id="verdictFilter">'+
+          '<option value="ALL">All</option>'+vopts()+
+          '<option value="INSUFFICIENT_EVIDENCE">Insufficient Evidence</option>'+
+        '</select>'+
+        '<span id="verdictCount" style="font-size:13px;color:#718096"></span>'+
+      '</div>'+
+      '<div id="verdictsList"></div>'+
+    '</div>';
+    $('verdictFilter').onchange=function(){filterAndRenderVerdicts();};
+    filterAndRenderVerdicts();
+  }catch(e){sec.innerHTML='<div class="card"><div class="msg msg-error">'+esc(e.message)+'</div></div>';}
+}
+
+function filterAndRenderVerdicts(){
+  var filter=$('verdictFilter').value;
+  var filtered;
+  if(filter==='ALL'){
+    filtered=allVerdicts;
+  }else{
+    filtered=[];
+    for(var i=0;i<allVerdicts.length;i++){
+      if((allVerdicts[i].verdict||'').toUpperCase()===filter)filtered.push(allVerdicts[i]);
+    }
+  }
+  $('verdictCount').textContent=filtered.length+' of '+allVerdicts.length+' verdicts';
+  var vl=$('verdictsList');
+  if(!filtered.length){vl.innerHTML='<p style="color:#718096;margin:10px 0">No verdicts match this filter.</p>';return;}
+
+  var html='';
+  for(var i=0;i<filtered.length;i++){
+    var v=filtered[i];
+    var overrideHtml='';
+    if(v.reviewer_verdict){
+      overrideHtml='<div style="margin-top:6px;font-size:12px;color:#553c9a">Override: '+esc(v.reviewer_verdict);
+      if(v.reviewer_note)overrideHtml+=' -- '+esc(v.reviewer_note);
+      overrideHtml+='</div>';
+    }
+    html+='<div class="verdict-item">'+
+      '<div class="verdict-header">'+
+        '<span class="verdict-badge '+verdictClass(v.verdict)+'">'+esc(v.verdict||'UNKNOWN')+'</span>'+
+        '<span style="font-size:12px;color:#718096">'+esc(v.paragraph_ref||'')+'</span>'+
+        '<button class="btn btn-outline btn-sm toggle-fb-btn" data-idx="'+i+'">Edit / Feedback</button>'+
+      '</div>'+
+      '<div class="para-text">'+esc(truncate(v.paragraph_text||v.atom_text||'',300))+'</div>'+
+      (v.atom_text&&v.paragraph_text?'<div class="atom-text">Atom: '+esc(truncate(v.atom_text,200))+'</div>':'')+
+      '<div class="stmt">'+esc(v.statement||'')+'</div>'+
+      overrideHtml+
+      '<div id="fb_'+i+'" class="hidden"></div>'+
+    '</div>';
+  }
+  vl.innerHTML=html;
+
+  /* Wire feedback toggle */
+  vl.querySelectorAll('.toggle-fb-btn').forEach(function(btn){
+    btn.onclick=function(){
+      var idx=parseInt(this.getAttribute('data-idx'));
+      toggleFeedback(idx,filtered);
+    };
+  });
+}
+
+function toggleFeedback(idx,filtered){
+  var el=$('fb_'+idx);
+  if(!el)return;
+  if(!el.classList.contains('hidden')){el.classList.add('hidden');return;}
+  var v=filtered[idx];
+  if(!v)return;
+  el.classList.remove('hidden');
+  el.innerHTML='<div class="feedback-form">'+
+    '<select id="fbVerdict_'+idx+'">'+vopts()+'</select>'+
+    '<input id="fbNote_'+idx+'" placeholder="Note (optional)">'+
+    '<button class="btn btn-primary btn-sm" id="fbSave_'+idx+'">Save</button>'+
+  '</div>';
+
+  /* Pre-select current override if exists */
+  if(v.reviewer_verdict){
+    var sel=$('fbVerdict_'+idx);
+    for(var j=0;j<sel.options.length;j++){
+      if(sel.options[j].value===v.reviewer_verdict){sel.selectedIndex=j;break;}
+    }
+  }
+
+  $('fbSave_'+idx).onclick=async function(){
+    try{
+      await api('/api/projects/'+currentProjectId+'/verdicts/'+v.verdict_id+'/feedback',{method:'PUT',body:{
+        reviewer_verdict:$('fbVerdict_'+idx).value,
+        reviewer_note:$('fbNote_'+idx).value
+      }});
+      $('fb_'+idx).innerHTML='<div class="msg msg-success" style="margin:6px 0">Feedback saved.</div>';
+    }catch(e){
+      $('fb_'+idx).innerHTML='<div class="msg msg-error" style="margin:6px 0">'+esc(e.message)+'</div>';
+    }
+  };
+}
+
+/* --- Init --- */
+if(token){loadDashboard();}else{renderLanding();}
+
+})();
+</script>
+</body>
+</html>

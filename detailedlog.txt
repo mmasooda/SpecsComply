@@ -1,0 +1,24 @@
+================================================================================
+SIMPLEX COMPLIANCE ENGINE — DETAILED CHANGE LOG
+================================================================================
+Server: Mac Mini (local development/staging)
+Production: VPS (origin server)
+Started: 2026-04-08
+================================================================================
+
+--- Entry #1 ---
+Date:    2026-04-08
+Author:  Claude Code (via mmasooda)
+Change:  Added hot-reload dev configuration
+Files:   docker-compose.production.yml
+Details:
+  - Added volume mount to compliance-api service:
+      volumes:
+        - ./simplex_compliance_v6/simplex_compliance:/app/simplex_compliance
+  - Added uvicorn reload command:
+      command: uvicorn simplex_compliance.api.server:app --host 0.0.0.0 --port 8080 --reload
+  - This enables live code reload during development without container rebuild.
+Status:  APPLIED LOCALLY | NOT PUSHED TO PRODUCTION
+Tested:  YES — container restarted, HTTP 200 confirmed
+--------------------------------------------------------------------------------
+

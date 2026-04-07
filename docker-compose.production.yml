@@ -1,0 +1,150 @@
+version: '3.8'
+
+# ============================================================
+# Simplex Compliance Engine — Production Docker Compose
+# ============================================================
+# Deploy on Ubuntu VPS:
+#   1. Copy this directory to the server
+#   2. cp .env.example .env && edit .env with real secrets
+#   3. docker compose -f docker-compose.production.yml up -d
+#   4. Access at http://<server-ip> (nginx on port 80)
+# ============================================================
+
+services:
+  # ---------- Application ----------
+  compliance-api:
+    build:
+      context: ./simplex_compliance_v6
+      dockerfile: Dockerfile
+    container_name: compliance-api
+    restart: unless-stopped
+    environment:
+      - SIMPLEX_PG_DSN=host=postgres port=5432 dbname=simplex_compliance user=simplexrag password=${POSTGRES_PASSWORD}
+      - SIMPLEX_NEO4J_URI=bolt://neo4j:7687
+      - SIMPLEX_NEO4J_USER=neo4j
+      - SIMPLEX_NEO4J_PASSWORD=${NEO4J_PASSWORD}
+      - SIMPLEX_MINIO_ENDPOINT=minio:9000
+      - SIMPLEX_MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY}
+      - SIMPLEX_MINIO_SECRET_KEY=${MINIO_SECRET_KEY}
+      - MISTRAL_API_KEY=${MISTRAL_API_KEY}
+      - GROK_API_KEY=${GROK_API_KEY}
+      - JWT_SECRET=${JWT_SECRET}
+      - SMTP_HOST=${SMTP_HOST}
+      - SMTP_PORT=${SMTP_PORT}
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASSWORD=${SMTP_PASSWORD}
+      - ADMIN_EMAIL=${ADMIN_EMAIL}
+      - APP_URL=${APP_URL}
+    volumes:
+      - ./simplex_compliance_v6/simplex_compliance:/app/simplex_compliance
+    command: uvicorn simplex_compliance.api.server:app --host 0.0.0.0 --port 8080 --reload
+    depends_on:
+      postgres:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - compliance-net
+
+  # ---------- Nginx Reverse Proxy ----------
+  nginx:
+    image: nginx:alpine
+    container_name: compliance-nginx
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+      - "8443:443"
+    volumes:
+      - ./deploy/nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      - compliance-api
+    networks:
+      - compliance-net
+
+  # ---------- PostgreSQL + pgvector ----------
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: compliance-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: simplex_compliance
+      POSTGRES_USER: simplexrag
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres/compliance_schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U simplexrag -d simplex_compliance"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - compliance-net
+
+  # ---------- Neo4j ----------
+  neo4j:
+    image: neo4j:5-community
+    container_name: compliance-neo4j
+    restart: unless-stopped
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD}
+      NEO4J_PLUGINS: '["apoc"]'
+      NEO4J_server_memory_heap_initial__size: 512m
+      NEO4J_server_memory_heap_max__size: 1G
+    volumes:
+      - neo4jdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p ${NEO4J_PASSWORD} 'RETURN 1' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+    networks:
+      - compliance-net
+
+  # ---------- MinIO ----------
+  minio:
+    image: minio/minio:latest
+    container_name: compliance-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY}
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - compliance-net
+
+  # ---------- Redis ----------
+  redis:
+    image: redis:7-alpine
+    container_name: compliance-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - compliance-net
+
+volumes:
+  pgdata:
+  neo4jdata:
+  miniodata:
+  redisdata:
+
+networks:
+  compliance-net:
+    driver: bridge

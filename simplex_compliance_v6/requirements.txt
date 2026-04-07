@@ -1,0 +1,11 @@
+fastapi>=0.100
+uvicorn>=0.30
+numpy>=1.26
+faiss-cpu>=1.8
+pillow>=10.0
+jinja2>=3.1
+openpyxl>=3.1
+pytest>=8.0
+# Optional for GraphRAG parquet export:
+# pyarrow>=17.0
+# pandas>=2.0
