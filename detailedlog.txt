@@ -22,3 +22,23 @@ Status:  APPLIED LOCALLY | NOT PUSHED TO PRODUCTION
 Tested:  YES — container restarted, HTTP 200 confirmed
 --------------------------------------------------------------------------------
 
+--- Entry #2 ---
+Date:    2026-04-08
+Author:  Claude Code (via mmasooda) + Production Claude Code review
+Change:  Security & repo cleanup based on Production server review
+Files:   .gitignore, deploy.sh
+Details:
+  - SECURITY FIX: .env removed from git tracking (contained API keys, passwords)
+  - Removed 210+ PDF datasheets from git (they live in MinIO, not version control)
+  - Removed deploy/minio_export/, SQL dumps, __pycache__ from tracking
+  - Updated .gitignore to properly exclude: *.pdf, *.sql, *.zip, datasheets/,
+    deploy/minio_export/, .env, __pycache__/, IDE files, macOS files
+  - deploy.sh updated with correct production config:
+      PROD_HOST=root@74.208.78.63
+      PROD_DIR=/root/compliance
+  - Git repo size: 456KB (code only, no binaries)
+  - 57 code/config files tracked
+Status:  APPLIED LOCALLY | NOT PUSHED TO PRODUCTION
+Tested:  YES — git clean, all containers healthy
+--------------------------------------------------------------------------------
+
